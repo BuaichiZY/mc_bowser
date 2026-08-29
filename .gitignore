@@ -45,4 +45,5 @@ repo/
 downloads/
 backups/
 runtime-config/
+tmp/
 *.log

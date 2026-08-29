@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " N ",
+    "NRN",
+    " N "
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "N": "minecraft:iron_nugget"
+  },
+  "result": {
+    "count": 1,
+    "id": "mc_bowser:remote_control"
+  }
+}

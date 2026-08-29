@@ -15,9 +15,14 @@ import org.jspecify.annotations.Nullable;
 
 public final class DisplayPanelBlockEntity extends BlockEntity {
     private boolean displayEnabled;
-    private String browserUrl = "https://www.bilibili.com";
+    private String browserUrl = "";
     private String compatibleMediaUrl = "";
     private long mediaStartedAt;
+    private long mediaPausedTicks;
+    private long displayDisabledAt;
+    private int zoomPercent = 100;
+    private int brightnessPercent = 125;
+    private boolean compatibleMediaLooping;
 
     public DisplayPanelBlockEntity(BlockPos pos, BlockState state) {
         super(McBowser.DISPLAY_PANEL_BLOCK_ENTITY.get(), pos, state);
@@ -27,8 +32,22 @@ public final class DisplayPanelBlockEntity extends BlockEntity {
     public String getBrowserUrl() { return browserUrl; }
     public String getCompatibleMediaUrl() { return compatibleMediaUrl; }
     public long getMediaStartedAt() { return mediaStartedAt; }
+    public long getMediaPausedTicks() { return mediaPausedTicks; }
+    public int getZoomPercent() { return zoomPercent; }
+    public int getBrightnessPercent() { return brightnessPercent; }
+    public boolean isCompatibleMediaLooping() { return compatibleMediaLooping; }
 
-    public void setDisplayEnabled(boolean displayEnabled) {
+    public void setDisplayEnabled(boolean displayEnabled, long gameTime) {
+        if (this.displayEnabled == displayEnabled) return;
+        if (displayEnabled) {
+            if (displayDisabledAt > 0L && mediaStartedAt > 0L) {
+                long pauseStartedAt = Math.max(displayDisabledAt, mediaStartedAt);
+                mediaPausedTicks += Math.max(0L, gameTime - pauseStartedAt);
+            }
+            displayDisabledAt = 0L;
+        } else {
+            displayDisabledAt = gameTime;
+        }
         this.displayEnabled = displayEnabled;
         setChangedAndSync();
     }
@@ -37,12 +56,31 @@ public final class DisplayPanelBlockEntity extends BlockEntity {
         this.browserUrl = browserUrl;
         this.compatibleMediaUrl = "";
         this.mediaStartedAt = 0L;
+        this.mediaPausedTicks = 0L;
+        this.compatibleMediaLooping = false;
         setChangedAndSync();
     }
 
-    public void setCompatibleMedia(String sourceUrl, long startedAt) {
+    public void setCompatibleMedia(String sourceUrl, long startedAt, boolean looping) {
         this.compatibleMediaUrl = sourceUrl;
         this.mediaStartedAt = startedAt;
+        this.mediaPausedTicks = 0L;
+        this.compatibleMediaLooping = looping;
+        if (!displayEnabled) this.displayDisabledAt = startedAt;
+        setChangedAndSync();
+    }
+
+    public void setZoomPercent(int zoomPercent) {
+        int clamped = Math.max(25, Math.min(200, zoomPercent));
+        if (this.zoomPercent == clamped) return;
+        this.zoomPercent = clamped;
+        setChangedAndSync();
+    }
+
+    public void setBrightnessPercent(int brightnessPercent) {
+        int clamped = Math.max(50, Math.min(300, brightnessPercent));
+        if (this.brightnessPercent == clamped) return;
+        this.brightnessPercent = clamped;
         setChangedAndSync();
     }
 
@@ -57,9 +95,14 @@ public final class DisplayPanelBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         displayEnabled = input.getBooleanOr("DisplayEnabled", false);
-        browserUrl = input.getStringOr("BrowserUrl", "https://www.bilibili.com");
+        browserUrl = input.getStringOr("BrowserUrl", "");
         compatibleMediaUrl = input.getStringOr("CompatibleMediaUrl", "");
         mediaStartedAt = input.getLongOr("MediaStartedAt", 0L);
+        mediaPausedTicks = input.getLongOr("MediaPausedTicks", 0L);
+        displayDisabledAt = input.getLongOr("DisplayDisabledAt", 0L);
+        zoomPercent = Math.max(25, Math.min(200, input.getIntOr("ZoomPercent", 100)));
+        brightnessPercent = Math.max(50, Math.min(300, input.getIntOr("BrightnessPercent", 125)));
+        compatibleMediaLooping = input.getBooleanOr("CompatibleMediaLooping", false);
     }
 
     @Override
@@ -69,6 +112,11 @@ public final class DisplayPanelBlockEntity extends BlockEntity {
         output.putString("BrowserUrl", browserUrl);
         output.putString("CompatibleMediaUrl", compatibleMediaUrl);
         output.putLong("MediaStartedAt", mediaStartedAt);
+        output.putLong("MediaPausedTicks", mediaPausedTicks);
+        output.putLong("DisplayDisabledAt", displayDisabledAt);
+        output.putInt("ZoomPercent", zoomPercent);
+        output.putInt("BrightnessPercent", brightnessPercent);
+        output.putBoolean("CompatibleMediaLooping", compatibleMediaLooping);
     }
 
     @Override

@@ -192,7 +192,7 @@ tasks.register('offlineWindowsJar', Jar) {
     dependsOn tasks.named('classes')
     archiveBaseName = project.mod_id
     archiveVersion = project.mod_version
-    archiveClassifier = 'offline-windows-x64'
+    archiveClassifier = 'offline'
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     zip64 = true
     from sourceSets.main.output
@@ -203,6 +203,19 @@ tasks.register('offlineWindowsJar', Jar) {
     from('downloads/rinku-jcef/windows_amd64.tar.gz.sha256') {
         into 'offline-jcef'
         rename { 'windows_amd64.tar.gz.sha256' }
+    }
+    // Stock CEF does not decode H.264/AAC. The offline Windows build also
+    // bundles FFmpeg so compatibility playback can relay those inputs as
+    // VP8/Opus WebM without creating converted video files on disk.
+    from('downloads/media-bridge/ffmpeg/ffmpeg-9.0-essentials_build/bin/ffmpeg.exe') {
+        into 'offline-media/windows-x64'
+    }
+    from('downloads/media-bridge/ffmpeg/ffmpeg-9.0-essentials_build/LICENSE') {
+        into 'offline-media/windows-x64'
+        rename { 'LICENSE.txt' }
+    }
+    from('downloads/media-bridge/ffmpeg/ffmpeg-9.0-essentials_build/README.txt') {
+        into 'offline-media/windows-x64'
     }
 }
 

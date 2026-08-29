@@ -1,5 +1,6 @@
 package cn.mcbowser.client.render;
 
+import cn.mcbowser.block.DisplayPanelBlock;
 import cn.mcbowser.block.entity.DisplayPanelBlockEntity;
 import cn.mcbowser.client.browser.DisplayBrowserManager;
 import cn.mcbowser.screen.DisplayStructure;
@@ -36,7 +37,8 @@ public final class DisplayPanelRenderer implements BlockEntityRenderer<DisplayPa
         DisplayStructure structure = DisplayStructure.find(blockEntity.getLevel(), blockEntity.getBlockPos());
         if (structure == null || !structure.origin().equals(blockEntity.getBlockPos())) return;
         DisplayBrowserManager.Session session = DisplayBrowserManager.find(blockEntity.getLevel(), structure);
-        if (session == null && blockEntity.isDisplayEnabled() && Rinku.isInitialized()) {
+        if (session == null && blockEntity.isDisplayEnabled() && Rinku.isInitialized()
+                && !DisplayBrowserManager.isBrowserDataClearing()) {
             session = DisplayBrowserManager.getOrCreate(blockEntity.getLevel(), structure);
         }
         if (session == null || !session.isEnabled() || !session.browser().isTextureReady()) return;
@@ -53,7 +55,7 @@ public final class DisplayPanelRenderer implements BlockEntityRenderer<DisplayPa
         if (browser == null) return;
         // The browser is one large quad submitted by the panel's origin block entity. Use a
         // no-cull pipeline so shallow viewing angles (and the rear side) cannot discard it.
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(browser.getTextureIdentifier()),
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(browser.getTextureIdentifier()),
                 (pose, buffer) -> drawScreen(pose, buffer, state.facing, state.width, state.height));
     }
 
@@ -67,8 +69,11 @@ public final class DisplayPanelRenderer implements BlockEntityRenderer<DisplayPa
 
     private static void drawScreen(PoseStack.Pose pose, VertexConsumer buffer, Direction facing, int width, int height) {
         Direction right = facing.getClockWise();
-        float ox = 0.5F - right.getStepX() * 0.5F + facing.getStepX() * (0.5F + DEPTH_OFFSET);
-        float oz = 0.5F - right.getStepZ() * 0.5F + facing.getStepZ() * (0.5F + DEPTH_OFFSET);
+        // Panel blocks sit against the rear edge of their block space like paintings. Put the
+        // browser texture just in front of that 1-pixel shell instead of one block away from it.
+        float faceOffset = DisplayPanelBlock.THICKNESS - 0.5F + DEPTH_OFFSET;
+        float ox = 0.5F - right.getStepX() * 0.5F + facing.getStepX() * faceOffset;
+        float oz = 0.5F - right.getStepZ() * 0.5F + facing.getStepZ() * faceOffset;
         float rx = right.getStepX() * width;
         float rz = right.getStepZ() * width;
         float nx = facing.getStepX();

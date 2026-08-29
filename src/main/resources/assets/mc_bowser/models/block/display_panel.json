@@ -1,4 +1,21 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": { "all": "minecraft:block/black_concrete" }
+  "parent": "minecraft:block/block",
+  "textures": {
+    "panel": "mc_bowser:block/display_panel",
+    "particle": "mc_bowser:block/display_panel"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 15],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": { "texture": "#panel" },
+        "east":  { "texture": "#panel" },
+        "south": { "texture": "#panel" },
+        "west":  { "texture": "#panel" },
+        "up":    { "texture": "#panel" },
+        "down":  { "texture": "#panel" }
+      }
+    }
+  ]
 }
